@@ -257,7 +257,136 @@
     </section>
 
     <!-- Core Services Section -->
-    <section id="services" class="services-section">
+    <section id="about" class="about-section">
+      <div class="about-container">
+        <div class="about-text-column reveal-up">
+          <div class="section-badge">BANDWIDTH &amp; IMPACT</div>
+          <h2 class="section-title">See what manual work costs.</h2>
+          <p class="about-paragraph">
+            Manual copy-pasting, fragmented tools and slow admin quietly drain hours every week.
+          </p>
+          <p class="about-paragraph highlight">
+            JORDAN WORLD turns repetitive bottlenecks into reliable automated systems.
+          </p>
+          <div class="about-bullets">
+            <div class="bullet-item">
+              <span class="bullet-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 10px; height: 10px;">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+              <div>
+                <strong>Built around real work:</strong> Practical solutions tailored to your team, not bloated software.
+              </div>
+            </div>
+            <div class="bullet-item">
+              <span class="bullet-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 10px; height: 10px;">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+              <div>
+                <strong>Direct collaboration:</strong> Clear communication directly with the consultant building your setup.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="calc-3d-perspective reveal-up">
+          <div id="calculator" class="calculator-card">
+            <div class="calc-tabs" role="tablist" aria-label="Calculator modes">
+              <button type="button" class="calc-tab-btn active" id="tabOpportunity" role="tab" aria-selected="true">Opportunity Cost</button>
+              <button type="button" class="calc-tab-btn" id="tabGrowth" role="tab" aria-selected="false">Growth Gap</button>
+            </div>
+
+            <!-- Tab 1: Opportunity Cost -->
+            <div class="calc-tab-content active" id="contentOpportunity" role="tabpanel">
+              <div class="calc-header">
+                <h3>Opportunity Cost</h3>
+                <p>Estimate the weekly and annual value of time spent on manual admin.</p>
+              </div>
+              <div class="calc-body">
+                <div class="input-group">
+                  <div class="input-label-row">
+                    <label for="hourlyRate">Your Hourly Value</label>
+                    <span class="range-value" id="hourlyRateVal">$150/hr</span>
+                  </div>
+                  <input type="range" id="hourlyRate" min="50" max="1000" step="25" value="150">
+                </div>
+
+                <div class="input-group">
+                  <div class="input-label-row">
+                    <label for="hoursWasted">Weekly Hours Lost to Admin</label>
+                    <span class="range-value" id="hoursWastedVal">15 hrs</span>
+                  </div>
+                  <input type="range" id="hoursWasted" min="2" max="40" step="1" value="15">
+                </div>
+
+                <div class="calc-results">
+                  <div class="result-box">
+                    <span class="result-label">Weekly Leaked Value</span>
+                    <span class="result-value" id="weeklyLoss">$2,250</span>
+                  </div>
+                  <div class="result-box highlight">
+                    <span class="result-label">Annual Opportunity Cost</span>
+                    <span class="result-value text-red" id="annualLoss">$117,000</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tab 2: Growth Gap -->
+            <div class="calc-tab-content" id="contentGrowth" role="tabpanel">
+              <div class="calc-header">
+                <h3>Growth Gap</h3>
+                <p>Estimate extra output capacity unlocked with smoother systems.</p>
+              </div>
+              <div class="calc-body">
+                <div class="input-group">
+                  <div class="input-label-row">
+                    <label for="currentOutput">Monthly High-Value Output</label>
+                    <span class="range-value" id="currentOutputVal">4 assets/mo</span>
+                  </div>
+                  <input type="range" id="currentOutput" min="1" max="30" step="1" value="4">
+                </div>
+
+                <div class="input-group">
+                  <div class="input-label-row">
+                    <label for="assetValue">Average Asset/Deal Value</label>
+                    <span class="range-value" id="assetValueVal">$5,000</span>
+                  </div>
+                  <input type="range" id="assetValue" min="500" max="50000" step="500" value="5000">
+                </div>
+
+                <div class="calc-results">
+                  <div class="result-box">
+                    <span class="result-label">Additional Assets / Year</span>
+                    <span class="result-value" id="additionalAssets">48</span>
+                  </div>
+                  <div class="result-box highlight">
+                    <span class="result-label">Potential Revenue Added</span>
+                    <span class="result-value text-red" id="growthAdded">$240,000</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="calc-footer-ui">
+              <div class="calc-cta-text" id="calcCtaText">
+                Automating and streamlining these workflows helps reclaim hours spent on manual admin.
+              </div>
+              <button type="button" class="btn btn-primary btn-3d-lg" id="btnUnlockRevenue" style="width: 100%; margin-top: 15px;">
+                <span>Explore Automation Impact</span>
+              </button>
+              <p class="calc-disclaimer">
+                Estimates based on your inputs — illustrative only, not guaranteed savings or revenue.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+<section id="services" class="services-section">
       <div class="services-container">
         <div class="services-intro reveal-up">
           <div class="section-badge">SERVICES</div>
@@ -1023,136 +1152,7 @@
     </section>
 
     <!-- Closing Contact Section -->
-    <section id="about" class="about-section">
-      <div class="about-container">
-        <div class="about-text-column reveal-up">
-          <div class="section-badge">BANDWIDTH &amp; IMPACT</div>
-          <h2 class="section-title">See what manual work costs.</h2>
-          <p class="about-paragraph">
-            Manual copy-pasting, fragmented tools and slow admin quietly drain hours every week.
-          </p>
-          <p class="about-paragraph highlight">
-            JORDAN WORLD turns repetitive bottlenecks into reliable automated systems.
-          </p>
-          <div class="about-bullets">
-            <div class="bullet-item">
-              <span class="bullet-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 10px; height: 10px;">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </span>
-              <div>
-                <strong>Built around real work:</strong> Practical solutions tailored to your team, not bloated software.
-              </div>
-            </div>
-            <div class="bullet-item">
-              <span class="bullet-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width: 10px; height: 10px;">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </span>
-              <div>
-                <strong>Direct collaboration:</strong> Clear communication directly with the consultant building your setup.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="calc-3d-perspective reveal-up">
-          <div id="calculator" class="calculator-card">
-            <div class="calc-tabs" role="tablist" aria-label="Calculator modes">
-              <button type="button" class="calc-tab-btn active" id="tabOpportunity" role="tab" aria-selected="true">Opportunity Cost</button>
-              <button type="button" class="calc-tab-btn" id="tabGrowth" role="tab" aria-selected="false">Growth Gap</button>
-            </div>
-
-            <!-- Tab 1: Opportunity Cost -->
-            <div class="calc-tab-content active" id="contentOpportunity" role="tabpanel">
-              <div class="calc-header">
-                <h3>Opportunity Cost</h3>
-                <p>Estimate the weekly and annual value of time spent on manual admin.</p>
-              </div>
-              <div class="calc-body">
-                <div class="input-group">
-                  <div class="input-label-row">
-                    <label for="hourlyRate">Your Hourly Value</label>
-                    <span class="range-value" id="hourlyRateVal">$150/hr</span>
-                  </div>
-                  <input type="range" id="hourlyRate" min="50" max="1000" step="25" value="150">
-                </div>
-
-                <div class="input-group">
-                  <div class="input-label-row">
-                    <label for="hoursWasted">Weekly Hours Lost to Admin</label>
-                    <span class="range-value" id="hoursWastedVal">15 hrs</span>
-                  </div>
-                  <input type="range" id="hoursWasted" min="2" max="40" step="1" value="15">
-                </div>
-
-                <div class="calc-results">
-                  <div class="result-box">
-                    <span class="result-label">Weekly Leaked Value</span>
-                    <span class="result-value" id="weeklyLoss">$2,250</span>
-                  </div>
-                  <div class="result-box highlight">
-                    <span class="result-label">Annual Opportunity Cost</span>
-                    <span class="result-value text-red" id="annualLoss">$117,000</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Tab 2: Growth Gap -->
-            <div class="calc-tab-content" id="contentGrowth" role="tabpanel">
-              <div class="calc-header">
-                <h3>Growth Gap</h3>
-                <p>Estimate extra output capacity unlocked with smoother systems.</p>
-              </div>
-              <div class="calc-body">
-                <div class="input-group">
-                  <div class="input-label-row">
-                    <label for="currentOutput">Monthly High-Value Output</label>
-                    <span class="range-value" id="currentOutputVal">4 assets/mo</span>
-                  </div>
-                  <input type="range" id="currentOutput" min="1" max="30" step="1" value="4">
-                </div>
-
-                <div class="input-group">
-                  <div class="input-label-row">
-                    <label for="assetValue">Average Asset/Deal Value</label>
-                    <span class="range-value" id="assetValueVal">$5,000</span>
-                  </div>
-                  <input type="range" id="assetValue" min="500" max="50000" step="500" value="5000">
-                </div>
-
-                <div class="calc-results">
-                  <div class="result-box">
-                    <span class="result-label">Additional Assets / Year</span>
-                    <span class="result-value" id="additionalAssets">48</span>
-                  </div>
-                  <div class="result-box highlight">
-                    <span class="result-label">Potential Revenue Added</span>
-                    <span class="result-value text-red" id="growthAdded">$240,000</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="calc-footer-ui">
-              <div class="calc-cta-text" id="calcCtaText">
-                Automating and streamlining these workflows helps reclaim hours spent on manual admin.
-              </div>
-              <button type="button" class="btn btn-primary btn-3d-lg" id="btnUnlockRevenue" style="width: 100%; margin-top: 15px;">
-                <span>Explore Automation Impact</span>
-              </button>
-              <p class="calc-disclaimer">
-                Estimates based on your inputs — illustrative only, not guaranteed savings or revenue.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-<section id="connect" class="contact-section">
+    <section id="connect" class="contact-section">
       <div class="contact-container">
         <div class="contact-card">
           <div class="contact-info">
