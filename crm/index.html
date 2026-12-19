@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jordan World CRM</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --bg-elevated: #111111;
+      --bg-card: #161616;
+      --bg-hover: #1c1c1c;
+      --border: #2a2a2a;
+      --border-light: #333;
+      --text: #f5f5f5;
+      --text-muted: #a0a0a0;
+      --text-dim: #666;
+      --accent: #fff;
+      --accent-soft: rgba(255,255,255,0.08);
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --info: #60a5fa;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.5);
+      --sidebar-w: 240px;
+      --header-h: 56px;
+      --bottom-nav-h: 64px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; overflow: hidden; }
+    .snowfall-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; max-width: 100%; pointer-events: none; z-index: 2100; display: block; }
+    @media (prefers-reduced-motion: reduce) { .snowfall-canvas { display: none !important; } }
+    .auth-gate { position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.88); }
+    .auth-gate.hidden, .app.auth-locked, .bottom-nav.auth-locked { display: none !important; }
+    .auth-card { width: 100%; max-width: 420px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 28px; box-shadow: var(--shadow); }
+    .auth-card h1 { font-size: 24px; letter-spacing: -.03em; margin: 14px 0 6px; }
+    .auth-card p { color: var(--text-muted); font-size: 13.5px; margin-bottom: 20px; }
+    .auth-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+    .auth-msg { min-height: 20px; font-size: 12.5px; color: var(--warning); margin-top: 12px; }
+    .user-chip { font-size: 11px; color: var(--text-muted); word-break: break-all; margin-bottom: 8px; }
+    .app { display: flex; height: 100vh; position: relative; z-index: 1; }
+
+    /* Sidebar */
+    .sidebar { width: var(--sidebar-w); background: var(--bg-elevated); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; transition: transform .25s ease; z-index: 50; }
+    .sidebar-header { padding: 18px 18px 14px; border-bottom: 1px solid var(--border); }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14.5px; letter-spacing: -0.02em; }
+    .logo-mark { width: 28px; height: 28px; background: var(--accent); color: var(--bg); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+    .badge-demo { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 500; color: var(--text-muted); background: var(--accent-soft); padding: 3px 9px; border-radius: 20px; }
+    .badge-demo::before { content: ''; width: 5px; height: 5px; background: var(--warning); border-radius: 50%; }
+    .nav { flex: 1; padding: 12px 10px; overflow-y: auto; }
+    .nav-label { font-size: 10.5px; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; padding: 0 10px 6px; margin-top: 8px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-sm); color: var(--text-muted); font-size: 13.5px; font-weight: 500; cursor: pointer; border: none; background: none; width: 100%; text-align: left; transition: all .12s; }
+    .nav-item:hover { background: var(--bg-hover); color: var(--text); }
+    .nav-item.active { background: var(--accent-soft); color: var(--text); }
+    .nav-item svg { width: 17px; height: 17px; opacity: .7; flex-shrink: 0; }
+    .nav-item.active svg { opacity: 1; }
+    .nav-item .count { margin-left: auto; font-size: 11px; background: var(--accent-soft); padding: 1px 7px; border-radius: 10px; color: var(--text-muted); }
+    .sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-dim); }
+
+    /* Main */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+    .header { height: var(--header-h); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; background: var(--bg-elevated); flex-shrink: 0; gap: 12px; }
+    .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .menu-toggle { display: none; background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; }
+    .page-title { font-size: 15.5px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
+    .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .search-box { position: relative; }
+    .search-box input { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 12px 7px 34px; color: var(--text); font-size: 13px; width: 200px; outline: none; transition: border-color .15s; }
+    .search-box input:focus { border-color: var(--border-light); }
+    .search-box input::placeholder { color: var(--text-dim); }
+    .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--text-dim); }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 13px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all .12s; font-family: inherit; white-space: nowrap; }
+    .btn-primary { background: var(--accent); color: var(--bg); }
+    .btn-primary:hover { background: #e8e8e8; }
+    .btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--bg-hover); color: var(--text); }
+    .btn-danger { background: rgba(248,113,113,0.15); color: var(--danger); border: 1px solid rgba(248,113,113,0.3); }
+    .btn-danger:hover { background: rgba(248,113,113,0.25); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-icon { padding: 7px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .content { flex: 1; overflow-y: auto; padding: 20px; position: relative; -webkit-overflow-scrolling: touch; }
+    .view { display: none; animation: fadeIn .18s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+    /* KPI */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .kpi-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; transition: border-color .15s; }
+    .kpi-card:hover { border-color: var(--border-light); }
+    .kpi-label { font-size: 11px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; }
+    .kpi-value { font-size: 24px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+    .kpi-sub { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+    .kpi-sub.up { color: var(--success); }
+    .kpi-sub.warn { color: var(--warning); }
+    .kpi-sub.down { color: var(--danger); }
+
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+    .section-title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.02em; }
+
+    /* Filters */
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; align-items: center; }
+    .filter-chip { padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 500; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted); cursor: pointer; transition: all .12s; }
+    .filter-chip:hover { border-color: var(--border-light); color: var(--text); }
+    .filter-chip.active { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .filter-select { background: var(--bg-card); border: 1px solid var(--border); border-radius: 20px; padding: 5px 10px; color: var(--text-muted); font-size: 12px; font-family: inherit; outline: none; cursor: pointer; }
+    .filter-select:focus { border-color: var(--border-light); color: var(--text); }
+
+    /* Pipeline */
+    .pipeline { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 12px; min-height: 480px; -webkit-overflow-scrolling: touch; }
+    .pipeline-col { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); min-width: 220px; width: 220px; flex-shrink: 0; display: flex; flex-direction: column; max-height: calc(100vh - 180px); }
+    .pipeline-col-header { padding: 11px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+    .pipeline-count { background: var(--accent-soft); color: var(--text); padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .pipeline-cards { padding: 8px; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .lead-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 12px; cursor: grab; transition: all .12s; user-select: none; }
+    .lead-card:hover { border-color: var(--border-light); background: var(--bg-hover); }
+    .lead-card.dragging { opacity: .5; }
+    .lead-card-name { font-size: 13px; font-weight: 600; margin-bottom: 1px; }
+    .lead-card-biz { font-size: 11.5px; color: var(--text-muted); margin-bottom: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lead-card-meta { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .tag { font-size: 10px; font-weight: 500; padding: 2px 6px; border-radius: 4px; background: var(--accent-soft); color: var(--text-muted); }
+    .tag.ig { background: rgba(225,48,108,0.15); color: #f472b6; }
+    .tag.web { background: rgba(96,165,250,0.15); color: #60a5fa; }
+    .tag.email { background: rgba(74,222,128,0.15); color: #4ade80; }
+    .tag.wa { background: rgba(37,211,102,0.15); color: #25d366; }
+    .tag.demo { background: rgba(251,191,36,0.12); color: #fbbf24; }
+    .lead-card-footer { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-dim); }
+    .move-btns { display: flex; gap: 2px; }
+    .move-btns button { background: none; border: none; color: var(--text-dim); cursor: pointer; padding: 2px 4px; font-size: 11px; border-radius: 3px; }
+    .move-btns button:hover { background: var(--accent-soft); color: var(--text); }
+
+    /* Table */
+    .table-wrap { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 900px; }
+    .data-table th { text-align: left; padding: 10px 14px; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-dim); background: var(--bg-elevated); border-bottom: 1px solid var(--border); white-space: nowrap; cursor: pointer; user-select: none; }
+    .data-table th:hover { color: var(--text-muted); }
+    .data-table th .sort-icon { opacity: .4; margin-left: 3px; }
+    .data-table th.sorted .sort-icon { opacity: 1; }
+    .data-table td { padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tbody tr { cursor: pointer; transition: background .1s; }
+    .data-table tbody tr:hover { background: var(--bg-hover); }
+    .status-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+    .st-new { background: rgba(96,165,250,0.15); color: #60a5fa; }
+    .st-contacted { background: rgba(251,191,36,0.15); color: #fbbf24; }
+    .st-qualified { background: rgba(167,139,250,0.15); color: #a78bfa; }
+    .st-booked { background: rgba(74,222,128,0.15); color: #4ade80; }
+    .st-won { background: rgba(34,197,94,0.2); color: #22c55e; }
+    .st-lost { background: rgba(248,113,113,0.15); color: #f87171; }
+
+    /* Pagination */
+    .pagination { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
+    .pagination-btns { display: flex; gap: 4px; }
+    .pagination-btns button { background: var(--bg); border: 1px solid var(--border); color: var(--text-muted); padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-family: inherit; }
+    .pagination-btns button:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+    .pagination-btns button:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* Drawer / Modal */
+    .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100; display: none; }
+    .drawer-overlay.open { display: block; }
+    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100%); background: var(--bg-elevated); border-left: 1px solid var(--border); z-index: 101; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .25s ease; box-shadow: var(--shadow); }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-shrink: 0; }
+    .drawer-title { font-size: 16px; font-weight: 600; letter-spacing: -0.02em; }
+    .drawer-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px; -webkit-overflow-scrolling: touch; }
+    .drawer-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 110; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-overlay.open { display: flex; }
+    .modal { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 560px; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow); }
+    .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; }
+    .modal-title { font-size: 16px; font-weight: 600; }
+    .modal-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+    .modal-footer { padding: 12px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .modal-close { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; border-radius: 4px; }
+    .modal-close:hover { color: var(--text); background: var(--bg-hover); }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-bottom: 18px; }
+    .info-item label { display: block; font-size: 10.5px; font-weight: 500; color: var(--text-dim); text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+    .info-item .val { font-size: 13px; word-break: break-all; }
+    .info-item .val a { color: var(--info); text-decoration: none; }
+    .info-item .val a:hover { text-decoration: underline; }
+
+    .detail-section { margin-bottom: 20px; }
+    .detail-section h4 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-dim); margin-bottom: 10px; }
+    .timeline { display: flex; flex-direction: column; }
+    .timeline-item { display: flex; gap: 10px; padding-bottom: 14px; position: relative; }
+    .timeline-item:not(:last-child)::before { content: ''; position: absolute; left: 6px; top: 16px; bottom: 0; width: 1px; background: var(--border); }
+    .timeline-dot { width: 13px; height: 13px; border-radius: 50%; background: var(--bg-card); border: 2px solid var(--border-light); flex-shrink: 0; margin-top: 2px; }
+    .timeline-item.auto .timeline-dot { border-color: var(--info); background: rgba(96,165,250,0.2); }
+    .timeline-text { font-size: 12.5px; }
+    .timeline-time { font-size: 10.5px; color: var(--text-dim); }
+
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 11px; color: var(--text); font-size: 13px; font-family: inherit; outline: none; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--border-light); }
+    .form-group textarea { min-height: 80px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-error { font-size: 11.5px; color: var(--danger); margin-top: 4px; display: none; }
+
+    /* Templates */
+    .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .tpl-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .tpl-card h3 { font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+    .tpl-preview { font-size: 12px; color: var(--text-muted); line-height: 1.55; white-space: pre-wrap; max-height: 120px; overflow: hidden; margin-bottom: 12px; background: var(--bg); padding: 10px; border-radius: 6px; border: 1px solid var(--border); font-family: 'JetBrains Mono', monospace; }
+    .tpl-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Automation */
+    .auto-flow { display: flex; flex-direction: column; gap: 0; margin-bottom: 24px; }
+    .auto-step { display: flex; gap: 14px; padding: 12px 0; position: relative; }
+    .auto-step:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 40px; bottom: 0; width: 2px; background: var(--border); }
+    .auto-icon { width: 32px; height: 32px; border-radius: 50%; background: var(--bg-card); border: 2px solid var(--border-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+    .auto-step.on .auto-icon { border-color: var(--success); background: rgba(74,222,128,0.12); }
+    .auto-step.off .auto-icon { border-color: var(--text-dim); opacity: .5; }
+    .auto-content h4 { font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
+    .auto-content p { font-size: 12.5px; color: var(--text-muted); }
+    .auto-toggle { margin-left: auto; }
+    .toggle { position: relative; width: 40px; height: 22px; background: var(--border); border-radius: 11px; cursor: pointer; transition: background .2s; border: none; flex-shrink: 0; }
+    .toggle.on { background: var(--success); }
+    .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform .2s; }
+    .toggle.on::after { transform: translateX(18px); }
+    .auto-logs { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; max-height: 220px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+    .log-line { padding: 3px 0; color: var(--text-muted); }
+    .log-line .ts { color: var(--text-dim); margin-right: 8px; }
+
+    /* Tasks */
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+    .task-item { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; align-items: flex-start; gap: 12px; cursor: pointer; transition: border-color .12s; }
+    .task-item:hover { border-color: var(--border-light); }
+    .task-item.overdue { border-left: 3px solid var(--danger); }
+    .task-item.today { border-left: 3px solid var(--warning); }
+    .task-body { flex: 1; min-width: 0; }
+    .task-title { font-size: 13.5px; font-weight: 500; }
+    .task-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .task-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+    /* Charts / breakdowns */
+    .breakdown-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .breakdown-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+    .breakdown-card h3 { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
+    .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12.5px; }
+    .bar-label { width: 90px; color: var(--text-muted); flex-shrink: 0; text-transform: capitalize; }
+    .bar-track { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .3s; }
+    .bar-val { width: 28px; text-align: right; color: var(--text-dim); font-size: 12px; }
+
+    /* Toast */
+    .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 200; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px; box-shadow: var(--shadow); pointer-events: auto; animation: toastIn .25s ease; display: flex; align-items: center; gap: 10px; max-width: 360px; }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error { border-left: 3px solid var(--danger); }
+    .toast.info { border-left: 3px solid var(--info); }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+    .empty-state { text-align: center; padding: 48px 20px; color: var(--text-dim); font-size: 13.5px; }
+    .empty-state p { margin-top: 6px; font-size: 12.5px; }
+
+    .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40; }
+    .sidebar-overlay.open { display: block; }
+
+    /* Bottom nav mobile */
+    .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; height: var(--bottom-nav-h); background: var(--bg-elevated); border-top: 1px solid var(--border); z-index: 30; justify-content: space-around; align-items: center; padding: 0 4px; }
+    .bottom-nav button { background: none; border: none; color: var(--text-dim); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; cursor: pointer; padding: 6px 8px; font-family: inherit; }
+    .bottom-nav button.active { color: var(--text); }
+    .bottom-nav button svg { width: 20px; height: 20px; }
+
+    /* Mobile lead cards */
+    .mobile-cards { display: none; flex-direction: column; gap: 8px; }
+    .m-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; cursor: pointer; }
+    .m-card:hover { border-color: var(--border-light); }
+    .m-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+    .m-card-name { font-weight: 600; font-size: 14px; }
+    .m-card-biz { font-size: 12.5px; color: var(--text-muted); margin-bottom: 8px; }
+    .m-card-meta { display: flex; flex-wrap: wrap; gap: 5px; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: block; }
+      .search-box input { width: 140px; }
+      .breakdown-grid, .form-row, .info-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .bottom-nav { display: flex; }
+      .content { padding-bottom: calc(var(--bottom-nav-h) + 16px); }
+      .table-wrap { display: none; }
+      .mobile-cards { display: flex; }
+      .drawer { width: 100%; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .content { padding: 14px; }
+      .header { padding: 0 12px; }
+      .search-box { display: none; }
+      .pipeline-col { min-width: 200px; width: 200px; }
+      .toast-container { bottom: calc(var(--bottom-nav-h) + 12px); right: 12px; left: 12px; }
+      .toast { max-width: none; }
+    }
+
+    /* Print */
+    @media print {
+      .sidebar, .header, .bottom-nav, .snowfall-canvas, .auth-gate, .drawer-footer, .btn { display: none !important; }
+      .drawer { position: static; transform: none; width: 100%; box-shadow: none; border: none; }
+      .drawer-overlay { display: none !important; }
+      body { background: #fff; color: #000; overflow: auto; }
+    }
+  </style>
+</head>
+<body>
+<canvas id="snowfallCanvas" class="snowfall-canvas" aria-hidden="true"></canvas>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <div class="logo"><div class="logo-mark">JW</div><span>Jordan World</span></div>
+    <h1>CRM login</h1>
+    <p>Sign in to load your leads from Supabase. Your data syncs across phone and laptop.</p>
+    <div class="form-group"><label>Email</label><input type="email" id="authEmail" autocomplete="email" placeholder="" /></div>
+    <div class="form-group"><label>Password</label><input type="password" id="authPassword" autocomplete="current-password" /></div>
+    <div class="auth-actions">
+      <button class="btn btn-primary" id="signInBtn">Sign in</button>
+      <button class="btn btn-ghost" id="signUpBtn">Create account</button>
+    </div>
+    <div class="auth-msg" id="authMsg"></div>
+  </div>
+</div>
+
+<div class="app auth-locked" id="appRoot">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo"><div class="logo-mark">JW</div><span>Jordan World</span></div>
+      <div class="badge-demo" id="demoBadge">Supabase connected</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-label">Overview</div>
+      <button class="nav-item active" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</button>
+      <button class="nav-item" data-view="pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg>Pipeline<span class="count" id="navPipeCount">0</span></button>
+      <button class="nav-item" data-view="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Leads<span class="count" id="navLeadCount">0</span></button>
+      <button class="nav-item" data-view="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tasks<span class="count" id="navTaskCount">0</span></button>
+      <div class="nav-label">Outreach</div>
+      <button class="nav-item" data-view="templates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg>Templates</button>
+      <button class="nav-item" data-view="automation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="4"/></svg>Automation</button>
+      <div class="nav-label">System</div>
+      <button class="nav-item" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>Settings</button>
+    </nav>
+    <div class="sidebar-footer"><div class="user-chip" id="userEmail"></div><button class="btn btn-ghost btn-sm" id="signOutBtn" style="width:100%">Sign out</button><div style="margin-top:8px">Jordan World CRM · Supabase</div></div>
+  </aside>
+
+  <div class="main">
+    <header class="header">
+      <div class="header-left">
+        <button class="menu-toggle" id="menuToggle" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg></button>
+        <h1 class="page-title" id="pageTitle">Dashboard</h1>
+      </div>
+      <div class="header-right">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="globalSearch" placeholder="Search leads..." autocomplete="off" />
+        </div>
+        <button class="btn btn-ghost btn-sm" id="importBtn" title="Import CSV">Import</button>
+        <button class="btn btn-ghost btn-sm" id="exportBtn" title="Export CSV">Export</button>
+        <button class="btn btn-primary btn-sm" id="addLeadBtn">+ Lead</button>
+      </div>
+    </header>
+
+    <div class="content" id="content">
+      <!-- DASHBOARD -->
+      <div class="view active" id="view-dashboard">
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="breakdown-grid">
+          <div class="breakdown-card"><h3>By niche</h3><div id="nicheBars"></div></div>
+          <div class="breakdown-card"><h3>By source</h3><div id="sourceBars"></div></div>
+        </div>
+        <div class="section-header"><h2 class="section-title">Due & overdue</h2></div>
+        <div class="task-list" id="dashTasks"></div>
+      </div>
+
+      <!-- PIPELINE -->
+      <div class="view" id="view-pipeline">
+        <div class="filters" id="pipeFilters">
+          <button class="filter-chip active" data-niche="all">All</button>
+          <button class="filter-chip" data-niche="real estate">Real Estate</button>
+          <button class="filter-chip" data-niche="clinics">Clinics</button>
+          <button class="filter-chip" data-niche="coaches">Coaches</button>
+          <button class="filter-chip" data-niche="agencies">Agencies</button>
+        </div>
+        <div class="pipeline" id="pipelineBoard"></div>
+      </div>
+
+      <!-- LEADS -->
+      <div class="view" id="view-leads">
+        <div class="filters" id="leadFilters">
+          <button class="filter-chip active" data-niche="all">All niches</button>
+          <button class="filter-chip" data-niche="real estate">Real Estate</button>
+          <button class="filter-chip" data-niche="clinics">Clinics</button>
+          <button class="filter-chip" data-niche="coaches">Coaches</button>
+          <button class="filter-chip" data-niche="agencies">Agencies</button>
+          <select class="filter-select" id="filterStatus"><option value="all">All statuses</option><option value="New">New</option><option value="Contacted">Contacted</option><option value="Qualified">Qualified</option><option value="Booked">Booked</option><option value="Won">Won</option><option value="Lost">Lost</option></select>
+          <select class="filter-select" id="filterSource"><option value="all">All sources</option><option value="Instagram">Instagram</option><option value="Website">Website</option><option value="Email">Email</option><option value="WhatsApp">WhatsApp</option><option value="Manual">Manual</option><option value="CSV Import">CSV Import</option></select>
+          <select class="filter-select" id="filterEmail"><option value="all">Email: any</option><option value="yes">Has email</option><option value="no">Missing email</option></select>
+          <select class="filter-select" id="filterCountry"><option value="all">All countries</option></select>
+        </div>
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-sort="name">Name <span class="sort-icon">↕</span></th>
+                  <th data-sort="business">Business <span class="sort-icon">↕</span></th>
+                  <th data-sort="niche">Niche <span class="sort-icon">↕</span></th>
+                  <th data-sort="source">Source <span class="sort-icon">↕</span></th>
+                  <th data-sort="status">Status <span class="sort-icon">↕</span></th>
+                  <th data-sort="followers">Followers <span class="sort-icon">↕</span></th>
+                  <th data-sort="nextFollowUp">Follow-up <span class="sort-icon">↕</span></th>
+                  <th data-sort="dateAdded">Added <span class="sort-icon">↕</span></th>
+                </tr>
+              </thead>
+              <tbody id="leadsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="leadsPagination"></div>
+        </div>
+        <div class="mobile-cards" id="leadsMobileCards"></div>
+        <div class="pagination" id="leadsPaginationMobile" style="display:none"></div>
+      </div>
+
+      <!-- TASKS -->
+      <div class="view" id="view-tasks">
+        <div class="filters">
+          <button class="filter-chip active" data-task="all">All</button>
+          <button class="filter-chip" data-task="overdue">Overdue</button>
+          <button class="filter-chip" data-task="today">Due today</button>
+          <button class="filter-chip" data-task="upcoming">Upcoming</button>
+        </div>
+        <div class="task-list" id="tasksList"></div>
+      </div>
+
+      <!-- TEMPLATES -->
+      <div class="view" id="view-templates">
+        <div class="section-header">
+          <h2 class="section-title">Email templates</h2>
+          <p style="font-size:12.5px;color:var(--text-muted)">Select a lead first (open detail), then copy or mailto with variables filled.</p>
+        </div>
+        <div class="tpl-grid" id="tplGrid"></div>
+      </div>
+
+      <!-- AUTOMATION -->
+      <div class="view" id="view-automation">
+        <div class="section-header"><h2 class="section-title">Enquiry to follow-up workflow</h2></div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;max-width:640px">This is the system behind Instagram, website forms, email and WhatsApp enquiries. Toggle steps to simulate. Logs show recent automation events.</p>
+        <div class="auto-flow" id="autoFlow"></div>
+        <div class="section-header"><h2 class="section-title">Automation log</h2><button class="btn btn-ghost btn-sm" id="clearLogsBtn">Clear log</button></div>
+        <div class="auto-logs" id="autoLogs"></div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="view" id="view-settings">
+        <div class="breakdown-grid">
+          <div class="breakdown-card">
+            <h3>Profile</h3>
+            <div class="form-group"><label>Your name</label><input type="text" id="setName" /></div>
+            <div class="form-group"><label>Business name</label><input type="text" id="setBusiness" /></div>
+            <div class="form-group"><label>Website</label><input type="text" id="setWebsite" /></div>
+            <div class="form-group"><label>Booking link</label><input type="text" id="setBooking" /></div>
+            <div class="form-group"><label>Outreach email</label><input type="email" id="setOutreachEmail" /></div>
+            <div class="form-group"><label>Client email</label><input type="email" id="setClientEmail" /></div>
+            <button class="btn btn-primary btn-sm" id="saveProfileBtn">Save profile</button>
+          </div>
+          <div class="breakdown-card">
+            <h3>Outreach settings</h3>
+            <div class="form-group"><label>Daily sending limit</label><input type="number" id="setDailyLimit" min="1" max="100" /></div>
+            <div class="form-group"><label>Warm-up status</label>
+              <select id="setWarmup"><option value="active">Active</option><option value="paused">Paused</option><option value="complete">Complete</option></select>
+            </div>
+            <div class="form-group"><label>Default follow-up days</label><input type="number" id="setFollowDays" min="1" max="30" /></div>
+            <button class="btn btn-primary btn-sm" id="saveOutreachBtn">Save settings</button>
+            <hr style="border:none;border-top:1px solid var(--border);margin:20px 0" />
+            <h3 style="margin-bottom:10px">Data</h3>
+            <button class="btn btn-ghost btn-sm" id="clearDemoBtn" style="margin-bottom:8px;width:100%">Refresh leads from Supabase</button>
+            <button class="btn btn-danger btn-sm" id="clearAllBtn" style="width:100%">Clear all leads</button>
+            <p style="font-size:11.5px;color:var(--text-dim);margin-top:10px">Leads are stored in Supabase and sync across devices. Export CSV regularly for backup. Settings and automation toggles in this preview stay in this browser.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom nav -->
+<nav class="bottom-nav auth-locked" id="bottomNav">
+  <button data-view="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Home</button>
+  <button data-view="pipeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 5-7"/></svg>Pipeline</button>
+  <button data-view="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Leads</button>
+  <button data-view="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tasks</button>
+  <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2"/></svg>More</button>
+</nav>
+
+<!-- Lead Detail Drawer -->
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<aside class="drawer" id="leadDrawer">
+  <div class="drawer-header">
+    <div>
+      <div class="drawer-title" id="dName">—</div>
+      <div class="drawer-sub" id="dBiz">—</div>
+    </div>
+    <button class="modal-close" id="closeDrawer" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="drawer-body">
+    <div class="info-grid" id="dInfo"></div>
+    <div class="detail-section">
+      <h4>Status & follow-up</h4>
+      <div class="form-row">
+        <div class="form-group"><label>Status</label>
+          <select id="dStatus"><option>New</option><option>Contacted</option><option>Qualified</option><option>Booked</option><option>Won</option><option>Lost</option></select>
+        </div>
+        <div class="form-group"><label>Next follow-up</label><input type="date" id="dFollowUp" /></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        <button class="btn btn-ghost btn-sm" data-fu="0">Today</button>
+        <button class="btn btn-ghost btn-sm" data-fu="2">+2 days</button>
+        <button class="btn btn-ghost btn-sm" data-fu="5">+5 days</button>
+        <button class="btn btn-ghost btn-sm" id="markContactedBtn">Mark contacted</button>
+        <button class="btn btn-ghost btn-sm" id="markRepliedBtn">Mark replied</button>
+      </div>
+    </div>
+    <div class="detail-section">
+      <h4>Personalised opener</h4>
+      <textarea id="dOpener" rows="2" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:13px;font-family:inherit;resize:vertical"></textarea>
+    </div>
+    <div class="detail-section">
+      <h4>Notes</h4>
+      <textarea id="dNotes" rows="3" style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:13px;font-family:inherit;resize:vertical"></textarea>
+    </div>
+    <div class="detail-section">
+      <h4>Timeline</h4>
+      <div class="timeline" id="dTimeline"></div>
+    </div>
+  </div>
+  <div class="drawer-footer">
+    <button class="btn btn-ghost btn-sm" id="editLeadBtn">Edit</button>
+    <button class="btn btn-ghost btn-sm" id="copyEmailBtn">Copy email</button>
+    <button class="btn btn-ghost btn-sm" id="mailtoBtn">Mailto</button>
+    <button class="btn btn-primary btn-sm" id="saveLeadBtn">Save</button>
+    <button class="btn btn-danger btn-sm" id="deleteLeadBtn">Delete</button>
+  </div>
+</aside>
+
+<!-- Add / Edit Modal -->
+<div class="modal-overlay" id="leadModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title" id="leadModalTitle">Add lead</div><div class="modal-sub">All fields optional except name</div></div>
+      <button class="modal-close" id="closeLeadModal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group"><label>Full name *</label><input type="text" id="fName" /><div class="form-error" id="errName">Name is required</div></div>
+        <div class="form-group"><label>Business</label><input type="text" id="fBusiness" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Instagram handle</label><input type="text" id="fIg" placeholder="@handle" /><div class="form-error" id="errIg">Duplicate Instagram handle</div></div>
+        <div class="form-group"><label>Email</label><input type="email" id="fEmail" /><div class="form-error" id="errEmail">Duplicate email</div></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Niche</label>
+          <select id="fNiche"><option value="real estate">Real Estate</option><option value="clinics">Clinics</option><option value="coaches">Coaches</option><option value="agencies">Agencies</option><option value="other">Other</option></select>
+        </div>
+        <div class="form-group"><label>Source</label>
+          <select id="fSource"><option>Instagram</option><option>Website</option><option>Email</option><option>WhatsApp</option><option>Manual</option><option>CSV Import</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Country</label><input type="text" id="fCountry" /></div>
+        <div class="form-group"><label>City</label><input type="text" id="fCity" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Followers</label><input type="number" id="fFollowers" min="0" /></div>
+        <div class="form-group"><label>Website</label><input type="text" id="fWebsite" placeholder="https://" /></div>
+      </div>
+      <div class="form-group"><label>Fit signal</label><input type="text" id="fFit" placeholder="e.g. High volume of untracked DMs" /></div>
+      <div class="form-group"><label>Personalised opener</label><textarea id="fOpener" rows="2"></textarea></div>
+      <div class="form-group"><label>Notes</label><textarea id="fNotes" rows="2"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>Status</label>
+          <select id="fStatus"><option>New</option><option>Contacted</option><option>Qualified</option><option>Booked</option><option>Won</option><option>Lost</option></select>
+        </div>
+        <div class="form-group"><label>Next follow-up</label><input type="date" id="fFollowUp" /></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancelLeadModal">Cancel</button>
+      <button class="btn btn-primary" id="saveLeadModal">Save lead</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div><div class="modal-title">Import CSV</div><div class="modal-sub">Columns: name, business, instagram_handle, niche, country, city, followers, email, email_source, website, fit_signal, personalised_opener, status, date_added, notes</div></div>
+      <button class="modal-close" id="closeImportModal"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label>Select CSV file</label><input type="file" id="csvFile" accept=".csv,text/csv" /></div>
+      <div id="importPreview" style="font-size:12.5px;color:var(--text-muted);margin-top:8px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="cancelImport">Cancel</button>
+      <button class="btn btn-primary" id="doImport" disabled>Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header"><div class="modal-title" id="confirmTitle">Confirm</div><button class="modal-close" id="closeConfirm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
+    <div class="modal-body"><p id="confirmMsg" style="font-size:13.5px;color:var(--text-muted)"></p></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" id="confirmCancel">Cancel</button>
+      <button class="btn btn-danger" id="confirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="csvFileHidden" accept=".csv,text/csv" style="display:none" />
+<div class="toast-container" id="toasts"></div>
+
+<script>
+/* ============================================================
+   Jordan World CRM, Supabase-connected preview
+   ============================================================ */
+
+const STAGES = ['New', 'Contacted', 'Qualified', 'Booked', 'Won', 'Lost'];
+const SUPABASE_URL = 'https://uiuqoobzkylfggaplewd.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_7HivB9LiXRte1qoxnCpWOg_-kg_KPsd';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const SETTINGS_KEY = 'jw_crm_settings_v2';
+const LOGS_KEY = 'jw_crm_logs_v2';
+const AUTO_KEY = 'jw_crm_auto_v2';
+const PAGE_SIZE = 50;
+
+// ——— Default settings ———
+const DEFAULT_SETTINGS = {
+  name: 'Jordan',
+  business: 'Jordan World',
+  website: 'https://jordanworld.co',
+  booking: 'https://calendar.app.google/62jbvweuxrN8tLyv7',
+  outreachEmail: 'hello@outreachjordan.world',
+  clientEmail: 'collab@jordanworld.co',
+  dailyLimit: 30,
+  warmup: 'active',
+  followDays: 2
+};
+
+// ——— Default automation toggles ———
+const DEFAULT_AUTO = {
+  capture: true,
+  instantReply: true,
+  createCrm: true,
+  scheduleFollow: true,
+  bookingLink: true,
+  reminder: true,
+  missedRecovery: true
+};
+
+// ——— Templates (plain text, human tone, no em dashes) ———
+const TEMPLATES = [
+  { id: 're', name: 'Real estate first email', niche: 'real estate', subject: 'Quick idea for {{leadBusiness}} enquiries', body: `Hi {{name}},
+
+{{opener}}
+
+I help real estate teams capture Instagram and website enquiries, reply fast, and keep follow-up organised so fewer viewing requests go cold.
+
+Want me to send 2 to 3 ideas for your setup?
+
+Best,
+{{myName}}
+{{myBusiness}}
+jordanworld.co` },
+  { id: 'clinic', name: 'Clinics first email', niche: 'clinics', subject: 'Quick idea for {{leadBusiness}} bookings', body: `Hi {{name}},
+
+{{opener}}
+
+I help clinics capture enquiries from Instagram, WhatsApp and their website, send reminders, and follow up with people who asked but did not book.
+
+Want me to send 2 to 3 ideas for your setup?
+
+Best,
+{{myName}}
+{{myBusiness}}
+jordanworld.co` },
+  { id: 'coach', name: 'Coaches first email', niche: 'coaches', subject: 'Turning your DMs into booked calls', body: `Hi {{name}},
+
+{{opener}}
+
+I help coaches turn DM keywords, applications and website enquiries into booked calls with fast replies and simple follow-up.
+
+Want me to send 2 to 3 ideas for your setup?
+
+Best,
+{{myName}}
+{{myBusiness}}
+jordanworld.co` },
+  { id: 'agency', name: 'Agencies first email', niche: 'agencies', subject: 'A cleaner client flow for {{leadBusiness}}', body: `Hi {{name}},
+
+{{opener}}
+
+I help agencies organise new enquiries, client onboarding and follow-up so nothing sits in DMs or inboxes for days.
+
+Want me to send 2 to 3 ideas for your setup?
+
+Best,
+{{myName}}
+{{myBusiness}}
+jordanworld.co` },
+  { id: 'follow', name: 'Follow-up, no reply yet', niche: 'all', subject: 'Quick follow-up', body: `Hi {{name}},
+
+Just checking if you want me to send the 2 to 3 automation ideas for {{leadBusiness}}.
+
+No pressure if timing is not right.
+
+Best,
+{{myName}}
+{{myBusiness}}
+jordanworld.co` },
+  { id: 'booking', name: 'Booking link, after reply only', niche: 'all', subject: 'Pick a time that works', body: `Hi {{name}},
+
+Thanks for getting back to me. A short call is the cleanest next step.
+
+Pick a time that works for you here: {{booking}}
+
+Best,
+{{myName}}
+{{myBusiness}}
+jordanworld.co` }
+];
+
+// ——— State ———
+let leads = [];
+let settings = { ...DEFAULT_SETTINGS };
+let autoToggles = { ...DEFAULT_AUTO };
+let logs = [];
+let currentView = 'dashboard';
+let currentNiche = 'all';
+let currentTaskFilter = 'all';
+let filterStatus = 'all';
+let filterSource = 'all';
+let filterEmail = 'all';
+let filterCountry = 'all';
+let searchQuery = '';
+let sortField = 'dateAdded';
+let sortDir = 'desc';
+let page = 1;
+let currentLeadId = null;
+let editingId = null;
+let pendingCsvRows = null;
+let confirmCallback = null;
+let lastDeleted = null;
+let dragLeadId = null;
+let currentUser = null;
+let leadNotes = {};
+
+// Supabase persistence for leads. Settings, logs and automation toggles stay local in this preview.
+function nicheKey(n) {
+  const s = String(n || '').toLowerCase();
+  if (s.includes('real estate')) return 'real estate';
+  if (s.includes('clinic') || s.includes('wellness')) return 'clinics';
+  if (s.includes('coach') || s.includes('consultant')) return 'coaches';
+  if (s.includes('agenc') || s.includes('service')) return 'agencies';
+  return s || 'other';
+}
+function normaliseStatus(s) {
+  const v = String(s || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const map = { '': 'New', new: 'New', not_contacted: 'New', contacted: 'Contacted', qualified: 'Qualified', booked: 'Booked', won: 'Won', lost: 'Lost', replied: 'Qualified' };
+  return map[v] || 'New';
+}
+function dbToLead(r) {
+  return {
+    id: r.id, name: r.name || '', business: r.business || '', instagram: r.instagram_handle || '',
+    niche: r.niche || 'other', country: r.country || '', city: r.city || '', followers: Number(r.followers || 0),
+    email: r.email || '', emailSource: r.email_source || '', website: r.website || '', fitSignal: r.fit_signal || '',
+    opener: r.personalised_opener || '', status: normaliseStatus(r.status), source: r.source || 'Manual',
+    dateAdded: r.date_added || '', nextFollowUp: r.next_follow_up || '', notes: r.notes || '', isDemo: false,
+    timeline: (leadNotes[r.id] || []).map(n => ({ text: n.note, time: String(n.created_at || '').slice(0,10), auto: false }))
+  };
+}
+function leadToDb(l) {
+  const clean = v => { const s = String(v == null ? '' : v).trim(); return s || null; };
+  return {
+    name: clean(l.name), business: clean(l.business), instagram_handle: clean(l.instagram),
+    niche: clean(l.niche), country: clean(l.country), city: clean(l.city),
+    followers: parseFollowers(l.followers) || null, email: clean(l.email), email_source: clean(l.emailSource),
+    website: clean(l.website), fit_signal: clean(l.fitSignal), personalised_opener: clean(l.opener),
+    status: normaliseStatus(l.status), source: clean(l.source) || 'Manual',
+    date_added: l.dateAdded || todayStr(), next_follow_up: l.nextFollowUp || null, notes: clean(l.notes)
+  };
+}
+async function loadLeadsFromSupabase() {
+  if (!currentUser) return;
+  const all = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabaseClient.from('leads').select('*')
+      .order('date_added', { ascending: false }).order('created_at', { ascending: false })
+      .range(from, from + 999);
+    if (error) throw error;
+    all.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  leadNotes = {};
+  const { data: notes, error: notesError } = await supabaseClient.from('lead_notes').select('*').order('created_at', { ascending: false }).limit(1000);
+  if (!notesError) (notes || []).forEach(n => { (leadNotes[n.lead_id] = leadNotes[n.lead_id] || []).push(n); });
+  leads = all.map(dbToLead);
+}
+async function insertLead(l) {
+  const { data, error } = await supabaseClient.from('leads').insert(leadToDb(l)).select().single();
+  if (error) throw error;
+  return dbToLead(data);
+}
+async function updateLead(id, patch) {
+  const { data, error } = await supabaseClient.from('leads').update(leadToDb(patch)).eq('id', id).select().single();
+  if (error) throw error;
+  const mapped = dbToLead(data);
+  const i = leads.findIndex(x => x.id === id);
+  if (i >= 0) leads[i] = { ...leads[i], ...mapped, timeline: leads[i].timeline };
+  return mapped;
+}
+async function addLeadNote(leadId, note) {
+  try {
+    const { data } = await supabaseClient.from('lead_notes').insert({ lead_id: leadId, note }).select().single();
+    if (data) (leadNotes[leadId] = leadNotes[leadId] || []).unshift(data);
+  } catch (e) { /* note is helpful, not critical */ }
+}
+function loadLocalPrefs() {
+  try { const s = localStorage.getItem(SETTINGS_KEY); if (s) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(s) }; } catch (e) {}
+  try { const a = localStorage.getItem(AUTO_KEY); if (a) autoToggles = { ...DEFAULT_AUTO, ...JSON.parse(a) }; } catch (e) {}
+  try { const l = localStorage.getItem(LOGS_KEY); if (l) logs = JSON.parse(l); } catch (e) {}
+}
+function saveLeads() { /* leads now save to Supabase in each action */ }
+function saveSettings() {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+function saveAuto() {
+  localStorage.setItem(AUTO_KEY, JSON.stringify(autoToggles));
+}
+function saveLogs() {
+  localStorage.setItem(LOGS_KEY, JSON.stringify(logs.slice(-200)));
+}
+
+// ——— Utils ———
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function uid() {
+  return Date.now() + Math.floor(Math.random() * 1000);
+}
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function sourceTag(src) {
+  const s = (src || '').toLowerCase();
+  if (s.includes('instagram')) return 'ig';
+  if (s.includes('website')) return 'web';
+  if (s.includes('email')) return 'email';
+  if (s.includes('whatsapp')) return 'wa';
+  return '';
+}
+function statusClass(st) {
+  return 'st-' + (st || 'new').toLowerCase();
+}
+function parseFollowers(v) {
+  if (v == null || v === '') return 0;
+  const n = Number(String(v).replace(/,/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+function addLog(msg) {
+  const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  logs.unshift({ ts, msg });
+  if (logs.length > 200) logs.pop();
+  saveLogs();
+}
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 2800);
+}
+function confirm(title, msg, cb) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMsg').textContent = msg;
+  confirmCallback = cb;
+  document.getElementById('confirmModal').classList.add('open');
+}
+
+// ——— Filtering / sorting ———
+function getFiltered() {
+  let list = leads.slice();
+  if (currentNiche !== 'all') list = list.filter(l => nicheKey(l.niche) === currentNiche);
+  if (filterStatus !== 'all') list = list.filter(l => l.status === filterStatus);
+  if (filterSource !== 'all') list = list.filter(l => l.source === filterSource);
+  if (filterEmail === 'yes') list = list.filter(l => l.email && l.email.trim());
+  if (filterEmail === 'no') list = list.filter(l => !l.email || !l.email.trim());
+  if (filterCountry !== 'all') list = list.filter(l => (l.country || '') === filterCountry);
+  const q = searchQuery.trim().toLowerCase();
+  if (q) {
+    list = list.filter(l =>
+      (l.name || '').toLowerCase().includes(q) ||
+      (l.business || '').toLowerCase().includes(q) ||
+      (l.email || '').toLowerCase().includes(q) ||
+      (l.instagram || '').toLowerCase().includes(q) ||
+      (l.city || '').toLowerCase().includes(q) ||
+      (l.country || '').toLowerCase().includes(q)
+    );
+  }
+  list.sort((a, b) => {
+    let av = a[sortField], bv = b[sortField];
+    if (sortField === 'followers') { av = parseFollowers(av); bv = parseFollowers(bv); }
+    if (sortField === 'dateAdded' || sortField === 'nextFollowUp') {
+      av = av || ''; bv = bv || '';
+    } else {
+      av = (av == null ? '' : String(av)).toLowerCase();
+      bv = (bv == null ? '' : String(bv)).toLowerCase();
+    }
+    if (av < bv) return sortDir === 'asc' ? -1 : 1;
+    if (av > bv) return sortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
+  return list;
+}
+
+function isOverdue(lead) {
+  if (!lead.nextFollowUp) return false;
+  if (['Won', 'Lost'].includes(lead.status)) return false;
+  return lead.nextFollowUp < todayStr();
+}
+function isDueToday(lead) {
+  if (!lead.nextFollowUp) return false;
+  if (['Won', 'Lost'].includes(lead.status)) return false;
+  return lead.nextFollowUp === todayStr();
+}
+
+// ——— Render Dashboard ———
+function renderDashboard() {
+  const total = leads.length;
+  const byStatus = {};
+  STAGES.forEach(s => byStatus[s] = leads.filter(l => l.status === s).length);
+  const overdue = leads.filter(isOverdue).length;
+  const dueToday = leads.filter(isDueToday).length;
+  const closed = byStatus.Won + byStatus.Lost;
+  const conv = closed ? Math.round((byStatus.Won / closed) * 100) : 0;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Total leads</div><div class="kpi-value">${total}</div></div>
+    <div class="kpi-card"><div class="kpi-label">New</div><div class="kpi-value">${byStatus.New}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Contacted</div><div class="kpi-value">${byStatus.Contacted}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Qualified</div><div class="kpi-value">${byStatus.Qualified}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Booked</div><div class="kpi-value">${byStatus.Booked}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Won</div><div class="kpi-value">${byStatus.Won}</div><div class="kpi-sub up">Closed won</div></div>
+    <div class="kpi-card"><div class="kpi-label">Lost</div><div class="kpi-value">${byStatus.Lost}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Due today</div><div class="kpi-value">${dueToday}</div><div class="kpi-sub warn">Follow-ups</div></div>
+    <div class="kpi-card"><div class="kpi-label">Overdue</div><div class="kpi-value">${overdue}</div><div class="kpi-sub down">Needs attention</div></div>
+    <div class="kpi-card"><div class="kpi-label">Conversion</div><div class="kpi-value">${conv}%</div><div class="kpi-sub">Won / closed</div></div>
+  `;
+
+  // Niche bars
+  const niches = {};
+  leads.forEach(l => { niches[l.niche || 'other'] = (niches[l.niche || 'other'] || 0) + 1; });
+  const maxN = Math.max(...Object.values(niches), 1);
+  document.getElementById('nicheBars').innerHTML = Object.entries(niches).sort((a,b) => b[1]-a[1]).map(([k,v]) => `
+    <div class="bar-row"><span class="bar-label">${escapeHtml(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${(v/maxN)*100}%"></div></div><span class="bar-val">${v}</span></div>
+  `).join('') || '<div class="empty-state">No data</div>';
+
+  const sources = {};
+  leads.forEach(l => { sources[l.source || 'Unknown'] = (sources[l.source || 'Unknown'] || 0) + 1; });
+  const maxS = Math.max(...Object.values(sources), 1);
+  document.getElementById('sourceBars').innerHTML = Object.entries(sources).sort((a,b) => b[1]-a[1]).map(([k,v]) => `
+    <div class="bar-row"><span class="bar-label">${escapeHtml(k)}</span><div class="bar-track"><div class="bar-fill" style="width:${(v/maxS)*100}%"></div></div><span class="bar-val">${v}</span></div>
+  `).join('') || '<div class="empty-state">No data</div>';
+
+  // Due tasks
+  const taskLeads = leads.filter(l => isOverdue(l) || isDueToday(l)).sort((a,b) => (a.nextFollowUp || '').localeCompare(b.nextFollowUp || ''));
+  document.getElementById('dashTasks').innerHTML = taskLeads.length ? taskLeads.slice(0, 8).map(l => taskHtml(l)).join('') : '<div class="empty-state">No follow-ups due right now</div>';
+}
+
+function taskHtml(l) {
+  const over = isOverdue(l);
+  return `<div class="task-item ${over ? 'overdue' : 'today'}" onclick="openDrawer('${l.id}')">
+    <div class="task-body">
+      <div class="task-title">${escapeHtml(l.name)} · ${escapeHtml(l.business || '')}</div>
+      <div class="task-meta">${over ? 'Overdue' : 'Due today'} · ${escapeHtml(l.nextFollowUp || '')} · ${escapeHtml(l.status)} · ${escapeHtml(l.source || '')}</div>
+    </div>
+    <div class="task-actions">
+      <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickContacted('${l.id}')">Done</button>
+      <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();quickSnooze('${l.id}',2)">+2d</button>
+    </div>
+  </div>`;
+}
+
+// ——— Pipeline ———
+function renderPipeline() {
+  let list = leads;
+  if (currentNiche !== 'all') list = list.filter(l => nicheKey(l.niche) === currentNiche);
+  const board = document.getElementById('pipelineBoard');
+  board.innerHTML = STAGES.map(stage => {
+    const stageLeads = list.filter(l => l.status === stage);
+    return `<div class="pipeline-col" data-stage="${stage}" ondragover="event.preventDefault()" ondrop="onDrop(event,'${stage}')">
+      <div class="pipeline-col-header"><span>${stage}</span><span class="pipeline-count">${stageLeads.length}</span></div>
+      <div class="pipeline-cards">
+        ${stageLeads.length ? stageLeads.map(l => `
+          <div class="lead-card" draggable="true" ondragstart="onDragStart(event,'${l.id}')" ondragend="onDragEnd(event)" onclick="openDrawer('${l.id}')">
+            <div class="lead-card-name">${escapeHtml(l.name)}${l.isDemo ? ' <span class="tag demo">demo</span>' : ''}</div>
+            <div class="lead-card-biz">${escapeHtml(l.business || '—')}</div>
+            <div class="lead-card-meta">
+              <span class="tag">${escapeHtml(l.niche || '')}</span>
+              <span class="tag ${sourceTag(l.source)}">${escapeHtml(l.source || '')}</span>
+            </div>
+            <div class="lead-card-footer">
+              <span>${escapeHtml(l.nextFollowUp || l.dateAdded || '')}</span>
+              <div class="move-btns" onclick="event.stopPropagation()">
+                ${STAGES.indexOf(stage) > 0 ? `<button title="Move left" onclick="moveStage('${l.id}',-1)">←</button>` : ''}
+                ${STAGES.indexOf(stage) < STAGES.length - 1 ? `<button title="Move right" onclick="moveStage('${l.id}',1)">→</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `).join('') : '<div class="empty-state" style="padding:20px 8px">Empty</div>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function onDragStart(e, id) {
+  dragLeadId = id;
+  e.target.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+function onDragEnd(e) {
+  e.target.classList.remove('dragging');
+  dragLeadId = null;
+}
+async function setLeadStatus(id, stage) {
+  const l = leads.find(x => x.id === id);
+  if (!l || l.status === stage) return;
+  const prev = l.status;
+  l.status = stage;
+  renderPipeline(); updateNavCounts();
+  try {
+    await updateLead(id, l);
+    await addLeadNote(id, `Status moved ${prev} to ${stage}`);
+    addLog(`Moved ${l.name} to ${stage}`);
+    toast(`Moved to ${stage}`, 'success');
+  } catch (err) {
+    l.status = prev; renderPipeline(); updateNavCounts();
+    toast('Could not save status: ' + err.message, 'error');
+  }
+}
+function onDrop(e, stage) {
+  e.preventDefault();
+  if (dragLeadId == null) return;
+  setLeadStatus(dragLeadId, stage);
+}
+function moveStage(id, dir) {
+  const l = leads.find(x => x.id === id);
+  if (!l) return;
+  const next = STAGES[STAGES.indexOf(l.status) + dir];
+  if (next) setLeadStatus(id, next);
+}
+
+// ——— Leads table ———
+function renderLeads() {
+  const list = getFiltered();
+  const total = list.length;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (page > pages) page = pages;
+  const start = (page - 1) * PAGE_SIZE;
+  const slice = list.slice(start, start + PAGE_SIZE);
+
+  document.getElementById('leadsTableBody').innerHTML = slice.map(l => `
+    <tr onclick="openDrawer('${l.id}')">
+      <td><strong>${escapeHtml(l.name)}</strong>${l.isDemo ? ' <span class="tag demo">demo</span>' : ''}</td>
+      <td>${escapeHtml(l.business || '—')}</td>
+      <td style="text-transform:capitalize">${escapeHtml(l.niche || '—')}</td>
+      <td><span class="tag ${sourceTag(l.source)}">${escapeHtml(l.source || '—')}</span></td>
+      <td><span class="status-pill ${statusClass(l.status)}">${escapeHtml(l.status)}</span></td>
+      <td>${l.followers ? Number(l.followers).toLocaleString() : '—'}</td>
+      <td style="color:${isOverdue(l) ? 'var(--danger)' : 'var(--text-dim)'}">${escapeHtml(l.nextFollowUp || '—')}</td>
+      <td style="color:var(--text-dim)">${escapeHtml(l.dateAdded || '—')}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="8" class="empty-state">No leads match filters</td></tr>';
+
+  document.getElementById('leadsMobileCards').innerHTML = slice.map(l => `
+    <div class="m-card" onclick="openDrawer('${l.id}')">
+      <div class="m-card-top">
+        <div class="m-card-name">${escapeHtml(l.name)}${l.isDemo ? ' <span class="tag demo">demo</span>' : ''}</div>
+        <span class="status-pill ${statusClass(l.status)}">${escapeHtml(l.status)}</span>
+      </div>
+      <div class="m-card-biz">${escapeHtml(l.business || '—')}</div>
+      <div class="m-card-meta">
+        <span class="tag">${escapeHtml(l.niche || '')}</span>
+        <span class="tag ${sourceTag(l.source)}">${escapeHtml(l.source || '')}</span>
+        ${l.nextFollowUp ? `<span class="tag" style="${isOverdue(l) ? 'color:var(--danger)' : ''}">${escapeHtml(l.nextFollowUp)}</span>` : ''}
+      </div>
+    </div>
+  `).join('') || '<div class="empty-state">No leads match filters</div>';
+
+  const pagHtml = total === 0 ? '' : `
+    <span>${start + 1}–${Math.min(start + PAGE_SIZE, total)} of ${total}</span>
+    <div class="pagination-btns">
+      <button ${page <= 1 ? 'disabled' : ''} onclick="changePage(-1)">Prev</button>
+      <button ${page >= pages ? 'disabled' : ''} onclick="changePage(1)">Next</button>
+    </div>`;
+  document.getElementById('leadsPagination').innerHTML = pagHtml;
+  const mobPag = document.getElementById('leadsPaginationMobile');
+  mobPag.innerHTML = pagHtml;
+  mobPag.style.display = window.innerWidth <= 900 && total > 0 ? 'flex' : 'none';
+
+  // Country filter options
+  const countries = [...new Set(leads.map(l => l.country).filter(Boolean))].sort();
+  const sel = document.getElementById('filterCountry');
+  const cur = filterCountry;
+  sel.innerHTML = '<option value="all">All countries</option>' + countries.map(c => `<option value="${escapeHtml(c)}" ${c === cur ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+}
+
+function changePage(dir) {
+  page += dir;
+  renderLeads();
+}
+
+// ——— Tasks ———
+function renderTasks() {
+  let list = leads.filter(l => l.nextFollowUp && !['Won', 'Lost'].includes(l.status));
+  if (currentTaskFilter === 'overdue') list = list.filter(isOverdue);
+  else if (currentTaskFilter === 'today') list = list.filter(isDueToday);
+  else if (currentTaskFilter === 'upcoming') list = list.filter(l => l.nextFollowUp > todayStr());
+  list.sort((a, b) => (a.nextFollowUp || '').localeCompare(b.nextFollowUp || ''));
+  document.getElementById('tasksList').innerHTML = list.length ? list.map(l => taskHtml(l)).join('') : '<div class="empty-state">No tasks in this view</div>';
+}
+
+// ——— Templates ———
+function renderTemplates() {
+  document.getElementById('tplGrid').innerHTML = TEMPLATES.map(t => `
+    <div class="tpl-card">
+      <h3>${escapeHtml(t.name)}</h3>
+      <div class="tpl-preview">Subject: ${escapeHtml(t.subject)}\n\n${escapeHtml(t.body.slice(0, 240))}${t.body.length > 280 ? '…' : ''}</div>
+      <div class="tpl-actions">
+        <button class="btn btn-ghost btn-sm" onclick="copyTemplate('${t.id}')">Copy</button>
+        <button class="btn btn-primary btn-sm" onclick="mailtoTemplate('${t.id}')">Mailto</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function cleanEmailText(s) {
+  return String(s || '').replace(/—/g, ',').replace(/–/g, ',').replace(/--/g, ',');
+}
+function fillTemplate(tplId, lead) {
+  const t = TEMPLATES.find(x => x.id === tplId);
+  if (!t) return '';
+  const fill = s => cleanEmailText(String(s || '')
+    .replace(/\{\{name\}\}/g, lead ? (lead.name.split(' ')[0] || lead.name) : '{{name}}')
+    .replace(/\{\{leadBusiness\}\}/g, lead ? (lead.business || 'your business') : '{{leadBusiness}}')
+    .replace(/\{\{opener\}\}/g, lead ? (lead.opener || lead.fitSignal || 'I came across your work recently.') : '{{opener}}')
+    .replace(/\{\{booking\}\}/g, settings.booking || '')
+    .replace(/\{\{myName\}\}/g, settings.name || '')
+    .replace(/\{\{myBusiness\}\}/g, settings.business || ''));
+  return { subject: fill(t.subject), body: fill(t.body) };
+}
+function copyTemplate(id) {
+  const lead = currentLeadId ? leads.find(l => l.id === currentLeadId) : null;
+  const filled = fillTemplate(id, lead);
+  navigator.clipboard.writeText(`Subject: ${filled.subject}\n\n${filled.body}`)
+    .then(() => toast(lead ? 'Copied with lead details' : 'Copied template, open a lead to fill variables', 'success'))
+    .catch(() => toast('Copy failed', 'error'));
+}
+function mailtoTemplate(id) {
+  const lead = currentLeadId ? leads.find(l => l.id === currentLeadId) : null;
+  const filled = fillTemplate(id, lead);
+  window.location.href = `mailto:${lead && lead.email ? lead.email : ''}?subject=${encodeURIComponent(filled.subject)}&body=${encodeURIComponent(filled.body)}`;
+}
+
+// ——— Automation ———
+function renderAutomation() {
+  const steps = [
+    { key: 'capture', title: 'Enquiry captured', desc: 'Instagram DM, website form, email or WhatsApp creates a new lead record.' },
+    { key: 'instantReply', title: 'Instant reply', desc: 'Channel-matched acknowledgement sent immediately.' },
+    { key: 'createCrm', title: 'CRM record created', desc: 'Lead appears in pipeline as New with source and timestamp.' },
+    { key: 'scheduleFollow', title: 'Follow-up scheduled', desc: 'Next follow-up date set from settings (default +2 days).' },
+    { key: 'bookingLink', title: 'Booking link after reply', desc: 'When status reaches Qualified, booking link is included in next touch.' },
+    { key: 'reminder', title: 'Internal reminder', desc: 'Due and overdue items surface on Dashboard and Tasks.' },
+    { key: 'missedRecovery', title: 'Missed lead recovery', desc: 'Leads with no activity past threshold flagged for re-engagement.' }
+  ];
+  document.getElementById('autoFlow').innerHTML = steps.map(s => `
+    <div class="auto-step ${autoToggles[s.key] ? 'on' : 'off'}">
+      <div class="auto-icon">${autoToggles[s.key] ? '✓' : '○'}</div>
+      <div class="auto-content" style="flex:1">
+        <h4>${s.title}</h4>
+        <p>${s.desc}</p>
+      </div>
+      <button class="toggle ${autoToggles[s.key] ? 'on' : ''}" data-key="${s.key}" onclick="toggleAuto('${s.key}')" aria-label="Toggle"></button>
+    </div>
+  `).join('');
+  document.getElementById('autoLogs').innerHTML = logs.length
+    ? logs.slice(0, 40).map(l => `<div class="log-line"><span class="ts">${escapeHtml(l.ts)}</span>${escapeHtml(l.msg)}</div>`).join('')
+    : '<div class="log-line">No automation events yet</div>';
+}
+
+function toggleAuto(key) {
+  autoToggles[key] = !autoToggles[key];
+  saveAuto();
+  addLog(`${key} ${autoToggles[key] ? 'enabled' : 'disabled'}`);
+  renderAutomation();
+  toast(`Automation ${autoToggles[key] ? 'on' : 'off'}: ${key}`, 'info');
+}
+
+// ——— Settings ———
+function renderSettings() {
+  document.getElementById('setName').value = settings.name || '';
+  document.getElementById('setBusiness').value = settings.business || '';
+  document.getElementById('setWebsite').value = settings.website || '';
+  document.getElementById('setBooking').value = settings.booking || '';
+  document.getElementById('setOutreachEmail').value = settings.outreachEmail || '';
+  document.getElementById('setClientEmail').value = settings.clientEmail || '';
+  document.getElementById('setDailyLimit').value = settings.dailyLimit || 30;
+  document.getElementById('setWarmup').value = settings.warmup || 'active';
+  document.getElementById('setFollowDays').value = settings.followDays || 2;
+}
+
+// ——— Drawer ———
+function openDrawer(id) {
+  const l = leads.find(x => x.id === id);
+  if (!l) return;
+  currentLeadId = id;
+  document.getElementById('dName').textContent = l.name;
+  document.getElementById('dBiz').textContent = l.business || '—';
+  const igLink = l.instagram ? `<a href="https://instagram.com/${l.instagram.replace('@','')}" target="_blank" rel="noopener">${escapeHtml(l.instagram)}</a>` : '—';
+  const webLink = l.website ? `<a href="${escapeHtml(l.website.startsWith('http') ? l.website : 'https://' + l.website)}" target="_blank" rel="noopener">${escapeHtml(l.website)}</a>` : '—';
+  document.getElementById('dInfo').innerHTML = `
+    <div class="info-item"><label>Instagram</label><div class="val">${igLink}</div></div>
+    <div class="info-item"><label>Email</label><div class="val">${escapeHtml(l.email || '—')}</div></div>
+    <div class="info-item"><label>Niche</label><div class="val" style="text-transform:capitalize">${escapeHtml(l.niche || '—')}</div></div>
+    <div class="info-item"><label>Source</label><div class="val">${escapeHtml(l.source || '—')}</div></div>
+    <div class="info-item"><label>Country</label><div class="val">${escapeHtml(l.country || '—')}</div></div>
+    <div class="info-item"><label>City</label><div class="val">${escapeHtml(l.city || '—')}</div></div>
+    <div class="info-item"><label>Followers</label><div class="val">${l.followers ? Number(l.followers).toLocaleString() : '—'}</div></div>
+    <div class="info-item"><label>Website</label><div class="val">${webLink}</div></div>
+    <div class="info-item"><label>Fit signal</label><div class="val">${escapeHtml(l.fitSignal || '—')}</div></div>
+    <div class="info-item"><label>Date added</label><div class="val">${escapeHtml(l.dateAdded || '—')}</div></div>
+  `;
+  document.getElementById('dStatus').value = l.status || 'New';
+  document.getElementById('dFollowUp').value = l.nextFollowUp || '';
+  document.getElementById('dOpener').value = l.opener || '';
+  document.getElementById('dNotes').value = l.notes || '';
+  document.getElementById('dTimeline').innerHTML = (l.timeline || []).map(t => `
+    <div class="timeline-item ${t.auto ? 'auto' : ''}">
+      <div class="timeline-dot"></div>
+      <div><div class="timeline-text">${escapeHtml(t.text)}</div><div class="timeline-time">${escapeHtml(t.time)}${t.auto ? ' · Auto' : ''}</div></div>
+    </div>
+  `).join('') || '<div style="font-size:12.5px;color:var(--text-dim)">No timeline events</div>';
+  document.getElementById('drawerOverlay').classList.add('open');
+  document.getElementById('leadDrawer').classList.add('open');
+}
+
+function closeDrawer() {
+  document.getElementById('drawerOverlay').classList.remove('open');
+  document.getElementById('leadDrawer').classList.remove('open');
+  currentLeadId = null;
+}
+
+async function saveDrawer() {
+  const l = leads.find(x => x.id === currentLeadId);
+  if (!l) return;
+  const prevStatus = l.status;
+  const updated = { ...l, status: document.getElementById('dStatus').value,
+    nextFollowUp: document.getElementById('dFollowUp').value,
+    opener: document.getElementById('dOpener').value, notes: document.getElementById('dNotes').value };
+  try {
+    await updateLead(l.id, updated);
+    if (updated.status !== prevStatus) await addLeadNote(l.id, `Status ${prevStatus} to ${updated.status}`);
+    refreshAll(); toast('Lead saved to Supabase', 'success'); closeDrawer();
+  } catch (err) { toast('Save failed: ' + err.message, 'error'); }
+}
+function deleteCurrentLead() {
+  confirm('Delete lead', 'Delete this lead from Supabase? Export first if you need a backup.', async () => {
+    const idx = leads.findIndex(x => x.id === currentLeadId);
+    if (idx === -1) return;
+    const removed = leads[idx];
+    const { error } = await supabaseClient.from('leads').delete().eq('id', removed.id);
+    if (error) { toast('Delete failed: ' + error.message, 'error'); return; }
+    lastDeleted = { lead: removed, index: idx };
+    leads.splice(idx, 1);
+    closeDrawer(); refreshAll();
+    toast('Lead deleted. Undo available for a few seconds.', 'info');
+    setTimeout(() => { lastDeleted = null; }, 8000);
+  });
+}
+async function quickContacted(id) {
+  const l = leads.find(x => x.id === id); if (!l) return;
+  const d = new Date(); d.setDate(d.getDate() + (settings.followDays || 2));
+  const updated = { ...l, status: l.status === 'New' ? 'Contacted' : l.status, nextFollowUp: d.toISOString().slice(0,10) };
+  try { await updateLead(id, updated); await addLeadNote(id, 'Marked contacted, follow-up rescheduled'); refreshAll(); toast('Marked contacted', 'success'); }
+  catch (err) { toast('Save failed: ' + err.message, 'error'); }
+}
+async function quickSnooze(id, days) {
+  const l = leads.find(x => x.id === id); if (!l) return;
+  const d = new Date(); d.setDate(d.getDate() + days);
+  try { await updateLead(id, { ...l, nextFollowUp: d.toISOString().slice(0,10) }); refreshAll(); toast(`Snoozed +${days} days`, 'success'); }
+  catch (err) { toast('Save failed: ' + err.message, 'error'); }
+}
+
+// ——— Add / Edit ———
+function openAddModal(editId) {
+  editingId = editId || null;
+  document.getElementById('leadModalTitle').textContent = editId ? 'Edit lead' : 'Add lead';
+  document.getElementById('errName').style.display = 'none';
+  document.getElementById('errIg').style.display = 'none';
+  document.getElementById('errEmail').style.display = 'none';
+  const fields = ['fName','fBusiness','fIg','fEmail','fCountry','fCity','fFollowers','fWebsite','fFit','fOpener','fNotes','fFollowUp'];
+  fields.forEach(id => document.getElementById(id).value = '');
+  document.getElementById('fNiche').value = 'real estate';
+  document.getElementById('fSource').value = 'Manual';
+  document.getElementById('fStatus').value = 'New';
+  if (editId) {
+    const l = leads.find(x => x.id === editId);
+    if (l) {
+      document.getElementById('fName').value = l.name || '';
+      document.getElementById('fBusiness').value = l.business || '';
+      document.getElementById('fIg').value = l.instagram || '';
+      document.getElementById('fEmail').value = l.email || '';
+      document.getElementById('fNiche').value = nicheKey(l.niche);
+      document.getElementById('fSource').value = l.source || 'Manual';
+      document.getElementById('fCountry').value = l.country || '';
+      document.getElementById('fCity').value = l.city || '';
+      document.getElementById('fFollowers').value = l.followers || '';
+      document.getElementById('fWebsite').value = l.website || '';
+      document.getElementById('fFit').value = l.fitSignal || '';
+      document.getElementById('fOpener').value = l.opener || '';
+      document.getElementById('fNotes').value = l.notes || '';
+      document.getElementById('fStatus').value = l.status || 'New';
+      document.getElementById('fFollowUp').value = l.nextFollowUp || '';
+    }
+  } else {
+    const d = new Date();
+    d.setDate(d.getDate() + (settings.followDays || 2));
+    document.getElementById('fFollowUp').value = d.toISOString().slice(0, 10);
+  }
+  document.getElementById('leadModal').classList.add('open');
+}
+
+async function saveLeadForm() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { document.getElementById('errName').style.display = 'block'; return; }
+  const ig = document.getElementById('fIg').value.trim();
+  const email = document.getElementById('fEmail').value.trim();
+  const norm = s => String(s || '').trim().toLowerCase();
+  const igDup = ig && leads.some(l => l.id !== editingId && norm(l.instagram) === norm(ig));
+  const emailDup = email && leads.some(l => l.id !== editingId && norm(l.email) === norm(email));
+  document.getElementById('errIg').style.display = igDup ? 'block' : 'none';
+  document.getElementById('errEmail').style.display = emailDup ? 'block' : 'none';
+  if (igDup || emailDup) return;
+  const existing = editingId ? leads.find(x => x.id === editingId) : null;
+  const data = { ...(existing || {}), name,
+    business: document.getElementById('fBusiness').value.trim(), instagram: ig, email,
+    niche: document.getElementById('fNiche').value, source: document.getElementById('fSource').value,
+    country: document.getElementById('fCountry').value.trim(), city: document.getElementById('fCity').value.trim(),
+    followers: parseFollowers(document.getElementById('fFollowers').value),
+    website: document.getElementById('fWebsite').value.trim(), fitSignal: document.getElementById('fFit').value.trim(),
+    opener: document.getElementById('fOpener').value.trim(), notes: document.getElementById('fNotes').value.trim(),
+    status: document.getElementById('fStatus').value, nextFollowUp: document.getElementById('fFollowUp').value,
+    dateAdded: existing ? existing.dateAdded : todayStr(), isDemo: false };
+  const btn = document.getElementById('saveLeadModal'); btn.disabled = true;
+  try {
+    if (editingId) { await updateLead(editingId, data); await addLeadNote(editingId, 'Lead details updated'); toast('Lead updated in Supabase', 'success'); }
+    else {
+      const created = await insertLead(data);
+      leads.unshift(created);
+      await addLeadNote(created.id, 'Lead created');
+      if (autoToggles.createCrm) addLog(`CRM record created: ${name}`);
+      toast('Lead added to Supabase', 'success');
+    }
+    document.getElementById('leadModal').classList.remove('open');
+    editingId = null; refreshAll();
+  } catch (err) { toast('Save failed: ' + err.message, 'error'); }
+  finally { btn.disabled = false; }
+}
+
+// ——— CSV ———
+function parseCsv(text) {
+  const rows = [];
+  let row = [], cur = '', inQ = false;
+  const src = String(text || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i], next = src[i + 1];
+    if (inQ) {
+      if (c === '"' && next === '"') { cur += '"'; i++; }
+      else if (c === '"') inQ = false;
+      else cur += c;
+    } else if (c === '"') inQ = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && next === '\n') i++;
+      row.push(cur); cur = '';
+      if (row.some(v => String(v).trim())) rows.push(row);
+      row = [];
+    } else cur += c;
+  }
+  row.push(cur);
+  if (row.some(v => String(v).trim())) rows.push(row);
+  if (rows.length < 2) return [];
+  const headers = rows[0].map(h => String(h).trim().toLowerCase().replace(/\s+/g, '_'));
+  return rows.slice(1).map(cols => {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = cols[idx] != null ? String(cols[idx]).trim() : ''; });
+    return obj;
+  });
+}
+async function importRows(rows) {
+  const norm = s => String(s || '').trim().toLowerCase();
+  const seenIg = new Set(leads.map(l => norm(l.instagram)).filter(Boolean));
+  const seenEmail = new Set(leads.map(l => norm(l.email)).filter(Boolean));
+  const toInsert = [];
+  let skipped = 0;
+  rows.forEach(r => {
+    const name = (r.name || '').trim();
+    const ig = (r.instagram_handle || r.instagram || '').trim();
+    const email = (r.email || '').trim();
+    if (!name || (ig && seenIg.has(norm(ig))) || (email && seenEmail.has(norm(email)))) { skipped++; return; }
+    if (ig) seenIg.add(norm(ig));
+    if (email) seenEmail.add(norm(email));
+    toInsert.push(leadToDb({
+      name, business: r.business || '', instagram: ig, niche: r.niche || 'other', country: r.country || '',
+      city: r.city || '', followers: parseFollowers(r.followers), email, emailSource: r.email_source || '',
+      website: r.website || '', fitSignal: r.fit_signal || '', opener: r.personalised_opener || r.opener || '',
+      status: normaliseStatus(r.status), source: r.source || 'CSV Import',
+      dateAdded: (r.date_added || todayStr()).slice(0,10), nextFollowUp: (r.next_follow_up || '').slice(0,10),
+      notes: r.notes || ''
+    }));
+  });
+  let added = 0;
+  const btn = document.getElementById('doImport'); btn.disabled = true;
+  try {
+    for (let i = 0; i < toInsert.length; i += 100) {
+      const chunk = toInsert.slice(i, i + 100);
+      const { data, error } = await supabaseClient.from('leads').insert(chunk).select();
+      if (!error) { added += (data || []).length; continue; }
+      // Fall back row by row so one duplicate does not block the chunk.
+      for (const item of chunk) {
+        const one = await supabaseClient.from('leads').insert(item).select().single();
+        if (one.error) skipped++; else added++;
+      }
+    }
+    await loadLeadsFromSupabase();
+    addLog(`CSV import to Supabase: ${added} added, ${skipped} skipped`);
+    refreshAll();
+    toast(added ? `Imported ${added} leads to Supabase, skipped ${skipped} duplicates or invalid rows`
+                : `No new leads. ${skipped} duplicates or invalid rows skipped`, added ? 'success' : 'info');
+  } catch (err) { toast('Import failed: ' + err.message, 'error'); }
+  finally { btn.disabled = false; }
+}
+
+function exportCsv() {
+  const list = getFiltered();
+  const headers = ['name','business','instagram_handle','niche','country','city','followers','email','email_source','website','fit_signal','personalised_opener','status','date_added','notes','source','next_follow_up'];
+  const escape = (v) => {
+    const s = v == null ? '' : String(v);
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  };
+  const rows = list.map(l => [
+    l.name, l.business, l.instagram, l.niche, l.country, l.city, l.followers, l.email, l.emailSource, l.website, l.fitSignal, l.opener, l.status, l.dateAdded, l.notes, l.source, l.nextFollowUp
+  ].map(escape).join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `jordan-world-leads-${todayStr()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast(`Exported ${list.length} leads`, 'success');
+}
+
+// ——— Navigation ———
+function showView(name) {
+  currentView = name;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const el = document.getElementById('view-' + name);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === name));
+  document.querySelectorAll('.bottom-nav button').forEach(n => n.classList.toggle('active', n.dataset.view === name));
+  const titles = { dashboard: 'Dashboard', pipeline: 'Pipeline', leads: 'Leads', tasks: 'Tasks', templates: 'Templates', automation: 'Automation', settings: 'Settings' };
+  document.getElementById('pageTitle').textContent = titles[name] || name;
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'pipeline') renderPipeline();
+  if (name === 'leads') renderLeads();
+  if (name === 'tasks') renderTasks();
+  if (name === 'templates') renderTemplates();
+  if (name === 'automation') renderAutomation();
+  if (name === 'settings') renderSettings();
+}
+
+function updateNavCounts() {
+  document.getElementById('navLeadCount').textContent = leads.length;
+  document.getElementById('navPipeCount').textContent = leads.filter(l => !['Won','Lost'].includes(l.status)).length;
+  document.getElementById('navTaskCount').textContent = leads.filter(l => isOverdue(l) || isDueToday(l)).length;
+}
+
+function refreshAll() {
+  updateNavCounts();
+  if (currentView === 'dashboard') renderDashboard();
+  if (currentView === 'pipeline') renderPipeline();
+  if (currentView === 'leads') renderLeads();
+  if (currentView === 'tasks') renderTasks();
+  if (currentView === 'automation') renderAutomation();
+}
+
+// ——— Events ———
+document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.view)));
+document.querySelectorAll('.bottom-nav button').forEach(btn => btn.addEventListener('click', () => showView(btn.dataset.view)));
+
+document.getElementById('menuToggle').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+});
+document.getElementById('sidebarOverlay').addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+});
+
+document.getElementById('globalSearch').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  page = 1;
+  if (currentView === 'leads') renderLeads();
+  if (currentView === 'pipeline') renderPipeline();
+});
+
+document.getElementById('addLeadBtn').addEventListener('click', () => openAddModal());
+document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
+document.getElementById('drawerOverlay').addEventListener('click', closeDrawer);
+document.getElementById('saveLeadBtn').addEventListener('click', saveDrawer);
+document.getElementById('deleteLeadBtn').addEventListener('click', deleteCurrentLead);
+document.getElementById('editLeadBtn').addEventListener('click', () => {
+  if (currentLeadId) { closeDrawer(); openAddModal(currentLeadId); }
+});
+document.getElementById('copyEmailBtn').addEventListener('click', () => {
+  const l = leads.find(x => x.id === currentLeadId);
+  if (!l || !l.email) { toast('No email on this lead', 'error'); return; }
+  navigator.clipboard.writeText(l.email).then(() => toast('Email copied', 'success'));
+});
+document.getElementById('mailtoBtn').addEventListener('click', () => {
+  const l = leads.find(x => x.id === currentLeadId);
+  if (!l) return;
+  const email = l.email || '';
+  window.location.href = `mailto:${email}`;
+});
+
+document.querySelectorAll('[data-fu]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const days = Number(btn.dataset.fu);
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    document.getElementById('dFollowUp').value = d.toISOString().slice(0, 10);
+  });
+});
+document.getElementById('markContactedBtn').addEventListener('click', () => {
+  document.getElementById('dStatus').value = 'Contacted';
+  const days = settings.followDays || 2;
+  const d = new Date(); d.setDate(d.getDate() + days);
+  document.getElementById('dFollowUp').value = d.toISOString().slice(0, 10);
+});
+document.getElementById('markRepliedBtn').addEventListener('click', async () => {
+  const l = leads.find(x => x.id === currentLeadId);
+  if (!l) return;
+  await addLeadNote(l.id, 'Reply received, marked replied');
+  l.timeline = [{ text: 'Reply received, marked replied', time: todayStr(), auto: false }, ...(l.timeline || [])];
+  document.getElementById('dTimeline').innerHTML = l.timeline.map(t =>
+    `<div class="timeline-item ${t.auto ? 'auto' : ''}"><div class="timeline-dot"></div><div><div class="timeline-text">${escapeHtml(t.text)}</div><div class="timeline-time">${escapeHtml(t.time)}</div></div></div>`).join('');
+  toast('Marked replied. Booking template can be used now.', 'success');
+});
+
+document.getElementById('closeLeadModal').addEventListener('click', () => document.getElementById('leadModal').classList.remove('open'));
+document.getElementById('cancelLeadModal').addEventListener('click', () => document.getElementById('leadModal').classList.remove('open'));
+document.getElementById('saveLeadModal').addEventListener('click', saveLeadForm);
+
+// Filters
+document.getElementById('pipeFilters').addEventListener('click', e => {
+  if (e.target.classList.contains('filter-chip')) {
+    currentNiche = e.target.dataset.niche;
+    document.querySelectorAll('#pipeFilters .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.niche === currentNiche));
+    document.querySelectorAll('#leadFilters .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.niche === currentNiche));
+    renderPipeline();
+  }
+});
+document.getElementById('leadFilters').addEventListener('click', e => {
+  if (e.target.classList.contains('filter-chip')) {
+    currentNiche = e.target.dataset.niche;
+    page = 1;
+    document.querySelectorAll('#leadFilters .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.niche === currentNiche));
+    document.querySelectorAll('#pipeFilters .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.niche === currentNiche));
+    renderLeads();
+  }
+});
+document.getElementById('filterStatus').addEventListener('change', e => { filterStatus = e.target.value; page = 1; renderLeads(); });
+document.getElementById('filterSource').addEventListener('change', e => { filterSource = e.target.value; page = 1; renderLeads(); });
+document.getElementById('filterEmail').addEventListener('change', e => { filterEmail = e.target.value; page = 1; renderLeads(); });
+document.getElementById('filterCountry').addEventListener('change', e => { filterCountry = e.target.value; page = 1; renderLeads(); });
+
+document.querySelectorAll('.data-table th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const f = th.dataset.sort;
+    if (sortField === f) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    else { sortField = f; sortDir = 'asc'; }
+    document.querySelectorAll('.data-table th').forEach(t => t.classList.remove('sorted'));
+    th.classList.add('sorted');
+    renderLeads();
+  });
+});
+
+document.querySelector('#view-tasks .filters').addEventListener('click', e => {
+  if (e.target.classList.contains('filter-chip')) {
+    currentTaskFilter = e.target.dataset.task;
+    document.querySelectorAll('#view-tasks .filter-chip').forEach(c => c.classList.toggle('active', c.dataset.task === currentTaskFilter));
+    renderTasks();
+  }
+});
+
+// Import / Export
+document.getElementById('importBtn').addEventListener('click', () => {
+  document.getElementById('csvFile').value = '';
+  document.getElementById('importPreview').textContent = '';
+  document.getElementById('doImport').disabled = true;
+  pendingCsvRows = null;
+  document.getElementById('importModal').classList.add('open');
+});
+document.getElementById('closeImportModal').addEventListener('click', () => document.getElementById('importModal').classList.remove('open'));
+document.getElementById('cancelImport').addEventListener('click', () => document.getElementById('importModal').classList.remove('open'));
+document.getElementById('csvFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    pendingCsvRows = parseCsv(ev.target.result);
+    document.getElementById('importPreview').textContent = `${pendingCsvRows.length} rows ready to import (duplicates by Instagram/email will be skipped)`;
+    document.getElementById('doImport').disabled = pendingCsvRows.length === 0;
+  };
+  reader.readAsText(file);
+});
+document.getElementById('doImport').addEventListener('click', () => {
+  if (pendingCsvRows) importRows(pendingCsvRows);
+  document.getElementById('importModal').classList.remove('open');
+});
+document.getElementById('exportBtn').addEventListener('click', exportCsv);
+
+// Settings
+document.getElementById('saveProfileBtn').addEventListener('click', () => {
+  settings.name = document.getElementById('setName').value.trim();
+  settings.business = document.getElementById('setBusiness').value.trim();
+  settings.website = document.getElementById('setWebsite').value.trim();
+  settings.booking = document.getElementById('setBooking').value.trim();
+  settings.outreachEmail = document.getElementById('setOutreachEmail').value.trim();
+  settings.clientEmail = document.getElementById('setClientEmail').value.trim();
+  saveSettings();
+  toast('Profile saved', 'success');
+});
+document.getElementById('saveOutreachBtn').addEventListener('click', () => {
+  settings.dailyLimit = Number(document.getElementById('setDailyLimit').value) || 30;
+  settings.warmup = document.getElementById('setWarmup').value;
+  settings.followDays = Number(document.getElementById('setFollowDays').value) || 2;
+  saveSettings();
+  toast('Outreach settings saved', 'success');
+});
+document.getElementById('clearDemoBtn').addEventListener('click', async () => {
+  try { await loadLeadsFromSupabase(); refreshAll(); toast(`Refreshed ${leads.length} leads from Supabase`, 'success'); }
+  catch (err) { toast('Refresh failed: ' + err.message, 'error'); }
+});
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  confirm('Clear all leads', 'Delete every lead in Supabase? Export first if you need a backup.', async () => {
+    const { error } = await supabaseClient.from('leads').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+    if (error) { toast('Delete failed: ' + error.message, 'error'); return; }
+    leads = []; refreshAll(); toast('All leads cleared from Supabase', 'info');
+  });
+});
+document.getElementById('clearLogsBtn').addEventListener('click', () => {
+  logs = [];
+  saveLogs();
+  renderAutomation();
+  toast('Log cleared', 'info');
+});
+
+// Confirm modal
+document.getElementById('closeConfirm').addEventListener('click', () => { document.getElementById('confirmModal').classList.remove('open'); confirmCallback = null; });
+document.getElementById('confirmCancel').addEventListener('click', () => { document.getElementById('confirmModal').classList.remove('open'); confirmCallback = null; });
+document.getElementById('confirmOk').addEventListener('click', () => {
+  document.getElementById('confirmModal').classList.remove('open');
+  if (confirmCallback) confirmCallback();
+  confirmCallback = null;
+});
+
+// Keyboard
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeDrawer();
+    document.getElementById('leadModal').classList.remove('open');
+    document.getElementById('importModal').classList.remove('open');
+    document.getElementById('confirmModal').classList.remove('open');
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('globalSearch').focus();
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'n') {
+    e.preventDefault();
+    openAddModal();
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z' && lastDeleted) {
+    e.preventDefault();
+    const restore = lastDeleted; lastDeleted = null;
+    insertLead(restore.lead).then(created => {
+      leads.splice(Math.min(restore.index, leads.length), 0, created);
+      refreshAll(); toast('Undo: lead restored in Supabase', 'success');
+    }).catch(err => toast('Undo failed: ' + err.message, 'error'));
+  }
+});
+
+// Exact main-site snowfall from jordanworld.co part19.js, snow section only.
+document.addEventListener('DOMContentLoaded', () => {
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bootSplash = null;
+  const snowCanvas = document.getElementById('snowfallCanvas');
+  if (snowCanvas && !prefersReducedMotion) {
+    const sCtx = snowCanvas.getContext('2d');
+    if (sCtx) {
+      let vw = 0;
+      let vh = 0;
+      let dpr = 1;
+      let flakes = [];
+      let snowRafId = null;
+      let lastFrameTime = performance.now();
+
+      // Pre-render 3 crisp high-DPI 6-point hexagonal crystal sprites (no blurry/shabby hairlines)
+      const SPRITE_SIZE = 64;
+      const createCrystalSprite = (variant) => {
+        const off = document.createElement('canvas');
+        off.width = SPRITE_SIZE;
+        off.height = SPRITE_SIZE;
+        const octx = off.getContext('2d');
+        const c = SPRITE_SIZE * 0.5;
+        const arm = 21;
+
+        octx.translate(c, c);
+        octx.strokeStyle = '#ffffff';
+        octx.fillStyle = '#ffffff';
+        octx.lineCap = 'round';
+        octx.lineJoin = 'round';
+
+        for (let k = 0; k < 6; k++) {
+          octx.save();
+          octx.rotate((k * Math.PI) / 3);
+
+          // Main crystal spoke
+          octx.lineWidth = 2.1;
+          octx.beginPath();
+          octx.moveTo(0, 0);
+          octx.lineTo(0, -arm);
+          octx.stroke();
+
+          // Outer chevron branch
+          octx.lineWidth = 1.65;
+          octx.beginPath();
+          octx.moveTo(-4.8, -11.5);
+          octx.lineTo(0, -15.5);
+          octx.lineTo(4.8, -11.5);
+          octx.stroke();
+
+          if (variant !== 2) {
+            // Inner chevron branch
+            octx.lineWidth = 1.45;
+            octx.beginPath();
+            octx.moveTo(-3.4, -6.2);
+            octx.lineTo(0, -9.2);
+            octx.lineTo(3.4, -6.2);
+            octx.stroke();
+          }
+
+          if (variant === 0) {
+            // Crisp hexagonal tip diamond
+            octx.beginPath();
+            octx.arc(0, -arm, 1.4, 0, Math.PI * 2);
+            octx.fill();
+          }
+          octx.restore();
+        }
+
+        // Clean miniature inner hex ring
+        octx.lineWidth = 1.4;
+        octx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const ang = (k * Math.PI) / 3;
+          const px = Math.cos(ang) * 4.5;
+          const py = Math.sin(ang) * 4.5;
+          if (k === 0) octx.moveTo(px, py);
+          else octx.lineTo(px, py);
+        }
+        octx.closePath();
+        octx.stroke();
+
+        return off;
+      };
+
+      const crystalSprites = [createCrystalSprite(0), createCrystalSprite(1), createCrystalSprite(2)];
+
+      const getFlakeCount = (width) => {
+        if (width <= 640) return 10;
+        if (width <= 1024) return 15;
+        return 22;
+      };
+
+      const createFlake = (scatterY = false) => {
+        const near = Math.random() > 0.45;
+        return {
+          x: Math.random() * vw,
+          y: scatterY ? Math.random() * vh : -24 - Math.random() * vh * 0.15,
+          size: near ? 12 + Math.random() * 5.5 : 8.5 + Math.random() * 3.5,
+          speedY: near ? 34 + Math.random() * 16 : 22 + Math.random() * 12,
+          swayAmp: near ? 12 + Math.random() * 8 : 7 + Math.random() * 6,
+          swayFreq: 0.45 + Math.random() * 0.5,
+          phase: Math.random() * Math.PI * 2,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() > 0.5 ? 1 : -1) * (0.28 + Math.random() * 0.45),
+          alpha: near ? 0.78 + Math.random() * 0.18 : 0.58 + Math.random() * 0.2,
+          sprite: crystalSprites[Math.floor(Math.random() * crystalSprites.length)]
+        };
+      };
+
+      const resizeSnowCanvas = () => {
+        vw = window.innerWidth;
+        vh = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        snowCanvas.width = Math.floor(vw * dpr);
+        snowCanvas.height = Math.floor(vh * dpr);
+        sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const targetCount = getFlakeCount(vw);
+        if (flakes.length === 0) {
+          for (let i = 0; i < targetCount; i++) {
+            flakes.push(createFlake(true));
+          }
+        } else if (flakes.length < targetCount) {
+          while (flakes.length < targetCount) flakes.push(createFlake(true));
+        } else if (flakes.length > targetCount) {
+          flakes.length = targetCount;
+        }
+      };
+
+      const drawSnow = (now) => {
+        // Clamp delta tightly on mobile/laptop cold boot so snowflakes never jump or stutter
+        const dt = Math.min(0.032, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+        const elapsed = now * 0.001;
+
+        sCtx.clearRect(0, 0, vw, vh);
+
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.y += f.speedY * dt;
+          f.x += Math.sin(elapsed * f.swayFreq + f.phase) * f.swayAmp * dt;
+          f.rot += f.rotSpeed * dt;
+
+          if (f.y - f.size > vh + 12) {
+            flakes[i] = createFlake(false);
+            continue;
+          }
+          if (f.x < -24) f.x = vw + 24;
+          else if (f.x > vw + 24) f.x = -24;
+
+          sCtx.save();
+          sCtx.globalAlpha = f.alpha;
+          sCtx.translate(f.x, f.y);
+          sCtx.rotate(f.rot);
+          const half = f.size * 0.5;
+          sCtx.drawImage(f.sprite, -half, -half, f.size, f.size);
+          sCtx.restore();
+        }
+        sCtx.globalAlpha = 1;
+
+        if (!document.hidden) {
+          snowRafId = window.requestAnimationFrame(drawSnow);
+        } else {
+          snowRafId = null;
+        }
+      };
+
+      resizeSnowCanvas();
+      window.addEventListener('resize', resizeSnowCanvas, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && !snowRafId) {
+          lastFrameTime = performance.now();
+          snowRafId = window.requestAnimationFrame(drawSnow);
+        }
+      });
+
+      startSmoothSnowfall = () => {
+        if (snowRafId) return;
+        lastFrameTime = performance.now();
+        snowRafId = window.requestAnimationFrame(drawSnow);
+      };
+
+      // If no splash overlay, start right away
+      if (!bootSplash) {
+        startSmoothSnowfall();
+      }
+    }
+  }
+});
+
+// Auth and init
+function setAuthMsg(msg) { document.getElementById('authMsg').textContent = msg || ''; }
+async function enterApp(user) {
+  currentUser = user;
+  document.getElementById('authGate').classList.add('hidden');
+  document.getElementById('appRoot').classList.remove('auth-locked');
+  document.getElementById('bottomNav').classList.remove('auth-locked');
+  document.getElementById('userEmail').textContent = user.email || '';
+  try {
+    await loadLeadsFromSupabase();
+    updateNavCounts(); showView('dashboard');
+    toast(`Loaded ${leads.length} leads from Supabase`, 'success');
+  } catch (err) { toast('Could not load leads: ' + err.message, 'error'); }
+}
+function exitApp() {
+  currentUser = null; leads = [];
+  document.getElementById('authGate').classList.remove('hidden');
+  document.getElementById('appRoot').classList.add('auth-locked');
+  document.getElementById('bottomNav').classList.add('auth-locked');
+}
+document.getElementById('signInBtn').addEventListener('click', async () => {
+  setAuthMsg('Signing in...');
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) { setAuthMsg(error.message); return; }
+  setAuthMsg('');
+  if (data.user) enterApp(data.user);
+});
+document.getElementById('signUpBtn').addEventListener('click', async () => {
+  setAuthMsg('Creating account...');
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const { data, error } = await supabaseClient.auth.signUp({ email, password });
+  if (error) { setAuthMsg(error.message); return; }
+  if (data.session && data.user) { setAuthMsg(''); enterApp(data.user); }
+  else setAuthMsg('Account created. Check your email to confirm, then sign in.');
+});
+document.getElementById('authPassword').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('signInBtn').click();
+});
+document.getElementById('signOutBtn').addEventListener('click', async () => {
+  await supabaseClient.auth.signOut();
+  exitApp();
+});
+loadLocalPrefs();
+updateNavCounts();
+supabaseClient.auth.getSession().then(({ data }) => {
+  if (data.session && data.session.user) enterApp(data.session.user);
+  else exitApp();
+});
+supabaseClient.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_OUT') exitApp();
+});
+</script>
+</body>
+</html>
